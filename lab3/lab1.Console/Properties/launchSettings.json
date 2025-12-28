@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "lab1.Console": {
+      "commandName": "Project",
+      "workingDirectory": "C:\\Users\\Home-PC\\source\\repos\\NUPP_NET_2025_403_TN_Boruta_Lab\\lab3\\lab3.Infrastructure"
+    }
+  }
+}

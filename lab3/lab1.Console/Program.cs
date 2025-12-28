@@ -1,14 +1,12 @@
 ﻿using lab1.Common;
-using lab3.Infrastructure.Models;
-using lab3.Infrastructure.Repositories;
-using lab3.Infrastructure;
+using lab3.NoSql;
+using lab3.NoSql.Models;
+using lab3.NoSql.Repositories;
+using MongoDB.Bson;
 using System;
-using System.Collections.Concurrent;
-using System.Diagnostics;
-using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Text;
 
 namespace lab1.ConsoleApp
 {
@@ -16,67 +14,55 @@ namespace lab1.ConsoleApp
     {
         static async Task Main(string[] args)
         {
-            using var context = new Lab3Context();
-
-            IRepository<BookModel> bookRepository =
-                new EfRepository<BookModel>(context);
-
-            var bookService =
-                new CrudServiceAsync<BookModel>(bookRepository);
+            IRepository<BookDocument> bookRepository =
+                new MongoRepository<BookDocument>("Books");
 
             // CREATE
-            var book1 = new BookModel
-            {
-                Title = "1984",
-                Author = "George Orwell",
-                Year = 1949
-            };
-
-            var book2 = new BookModel
+            var book1 = new BookDocument
             {
                 Title = "Clean Code",
                 Author = "Robert C. Martin",
-                Year = 2008
+                Year = 2008,
+                Pages = 464
             };
 
-            await bookService.CreateAsync(book1);
-            await bookService.CreateAsync(book2);
+            var book2 = new BookDocument
+            {
+                Title = "The Pragmatic Programmer",
+                Author = "Andrew Hunt",
+                Year = 1999,
+                Pages = 352
+            };
+
+            await bookRepository.AddAsync(book1);
+            await bookRepository.AddAsync(book2);
 
             // READ ALL
-            Console.WriteLine("Books in database:");
-            var allBooks = await bookService.ReadAllAsync();
+            Console.WriteLine("Books in MongoDB:");
+            var allBooks = (await bookRepository.GetAllAsync()).ToList();
             foreach (var b in allBooks)
             {
-                Console.WriteLine($"{b.Id}: {b.Title} ({b.Year})");
-            }
-
-            // PAGINATION
-            Console.WriteLine("\nPagination (page 1, 1 item):");
-            var page = await bookService.ReadAllAsync(1, 1);
-            foreach (var b in page)
-            {
-                Console.WriteLine($"{b.Title}");
+                Console.WriteLine($"{b.Id} | {b.Title} | {b.Author}");
             }
 
             // UPDATE
             var firstBook = allBooks.First();
-            firstBook.Year = 1950;
-            await bookService.UpdateAsync(firstBook);
+            firstBook.Pages += 10;
+            await bookRepository.Update(firstBook);
 
-            // READ UPDATED
             Console.WriteLine("\nAfter update:");
-            var updated = await bookService.ReadAllAsync();
-            foreach (var b in updated)
+            var updatedBooks = await bookRepository.GetAllAsync();
+            foreach (var b in updatedBooks)
             {
-                Console.WriteLine($"{b.Title} ({b.Year})");
+                Console.WriteLine($"{b.Title} - Pages: {b.Pages}");
             }
 
             // DELETE
-            await bookService.RemoveAsync(book2);
+            var bookToDelete = allBooks.Last();
+            await bookRepository.Delete(bookToDelete.Id!);
 
-            // FINAL STATE
             Console.WriteLine("\nAfter delete:");
-            var finalBooks = await bookService.ReadAllAsync();
+            var finalBooks = await bookRepository.GetAllAsync();
             foreach (var b in finalBooks)
             {
                 Console.WriteLine($"{b.Title}");

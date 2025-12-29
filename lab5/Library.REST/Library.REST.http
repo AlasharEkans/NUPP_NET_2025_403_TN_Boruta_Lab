@@ -1,0 +1,8 @@
+@Library.REST_HostAddress = https://localhost:7024
+PUT https://localhost:7024/api/books/1
+Content-Type: application/json
+{
+  "title": "1984",
+  "author": "George Orwell",
+  "year": 1950
+}
